@@ -55,9 +55,6 @@ instance (m : Fin 5 → Fin 4) : Decidable (valid m) := by unfold valid; infer_i
 def inB (n : ℕ) (m : Fin 5 → Fin 4) (s : Fin n × Fin n) : Prop :=
   ∀ i, 0 ≤ (pt s + P m i).1 ∧ (pt s + P m i).1 < n ∧ 0 ≤ (pt s + P m i).2 ∧ (pt s + P m i).2 < n
 
-instance (n : ℕ) (m : Fin 5 → Fin 4) (s : Fin n × Fin n) : Decidable (inB n m s) := by
-  unfold inB; infer_instance
-
 def toFin {n : ℕ} (hn : 0 < n) (z : ℤ) : Fin n := ⟨z.toNat % n, Nat.mod_lt _ hn⟩
 
 theorem toFin_val {n : ℕ} (hn : 0 < n) (z : ℤ) (h0 : 0 ≤ z) (h1 : z < n) :
@@ -83,7 +80,7 @@ theorem card_eq (n : ℕ) (hn : 0 < n) :
       (Finset.univ.filter (fun ms : (Fin 5 → Fin 4) × (Fin n × Fin n) => valid ms.1 ∧ inB n ms.1 ms.2)).card := by
   apply Finset.card_nbij' (fun f => (mv f, f 0)) (jm hn)
   · intro f hf
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf ⊢
     have hw := walk f hf
     refine ⟨fun i j hij => hf.1 (pt_inj ?_), fun i => ?_⟩
     · rw [hw i, hw j, hij]
@@ -91,7 +88,7 @@ theorem card_eq (n : ℕ) (hn : 0 < n) :
       simp only [pt]
       omega
   · rintro ⟨m, s⟩ hms
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hms ⊢
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hms ⊢
     obtain ⟨hv, hb⟩ := hms
     refine ⟨fun i j hij => hv ?_, fun i => ?_⟩
     · have := congrArg pt hij
@@ -108,14 +105,14 @@ theorem card_eq (n : ℕ) (hn : 0 < n) :
       rw [e]
       exact move_D _
   · intro f hf
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf
     have hw := walk f hf
     funext i
     apply pt_inj
     have hb : inB n (mv f) (f 0) := fun i => by rw [← hw i]; simp only [pt]; omega
     rw [pt_jm hn _ _ hb, hw i]
   · rintro ⟨m, s⟩ hms
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hms
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hms
     obtain ⟨hv, hb⟩ := hms
     have h0 : jm hn (m, s) 0 = s := by
       apply pt_inj
@@ -123,9 +120,8 @@ theorem card_eq (n : ℕ) (hn : 0 < n) :
     refine Prod.ext ?_ h0
     funext i
     show dec (pt (jm hn (m, s) i.succ) - pt (jm hn (m, s) i.castSucc)) = m i
-    rw [pt_jm hn m s hb, pt_jm hn m s hb, P_succ]
-    have : pt s + (P m i.castSucc + D (m i)) - (pt s + P m i.castSucc) = D (m i) := by abel
-    rw [this, dec_D]
+    rw [pt_jm hn m s hb, pt_jm hn m s hb, P_succ,
+      show pt s + (P m i.castSucc + D (m i)) - (pt s + P m i.castSucc) = D (m i) by abel, dec_D]
 
 def hi (v : Fin 6 → ℤ) : ℤ := max (v 0) (max (v 1) (max (v 2) (max (v 3) (max (v 4) (v 5)))))
 
@@ -195,248 +191,39 @@ theorem a_eq (n : ℕ) : a n = ∑ m : Fin 5 → Fin 4, if valid m then (n - sx 
     rfl
   · simp [hv]
 
-end P187176
-
-
-def P187176.st (m : Fin 5 → Fin 4) : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) :=
-  if P187176.valid m then (((1 : ℤ), ((P187176.sx m + P187176.sy m : ℕ) : ℤ), ((P187176.sx m * P187176.sy m : ℕ) : ℤ), (if P187176.sx m ≤ 10 ∧ P187176.sy m ≤ 10 then (0 : ℤ) else 1), (((0 - P187176.sx m) * (0 - P187176.sy m) : ℕ) : ℤ)), ((((1 - P187176.sx m) * (1 - P187176.sy m) : ℕ) : ℤ), (((2 - P187176.sx m) * (2 - P187176.sy m) : ℕ) : ℤ), (((3 - P187176.sx m) * (3 - P187176.sy m) : ℕ) : ℤ), (((4 - P187176.sx m) * (4 - P187176.sy m) : ℕ) : ℤ), (((5 - P187176.sx m) * (5 - P187176.sy m) : ℕ) : ℤ)), ((((6 - P187176.sx m) * (6 - P187176.sy m) : ℕ) : ℤ), (((7 - P187176.sx m) * (7 - P187176.sy m) : ℕ) : ℤ), (((8 - P187176.sx m) * (8 - P187176.sy m) : ℕ) : ℤ), (((9 - P187176.sx m) * (9 - P187176.sy m) : ℕ) : ℤ))) else 0
+def st (m : Fin 5 → Fin 4) : (ℕ × ℕ × ℕ × ℕ × ℕ) × (ℕ × ℕ × ℕ × ℕ × ℕ) × (ℕ × ℕ × ℕ × ℕ) :=
+  if valid m then
+    ((1, sx m + sy m, sx m * sy m, if sx m ≤ 10 ∧ sy m ≤ 10 then 0 else 1, (0 - sx m) * (0 - sy m)),
+     ((1 - sx m) * (1 - sy m), (2 - sx m) * (2 - sy m), (3 - sx m) * (3 - sy m), (4 - sx m) * (4 - sy m),
+      (5 - sx m) * (5 - sy m)),
+     ((6 - sx m) * (6 - sy m), (7 - sx m) * (7 - sy m), (8 - sx m) * (8 - sy m), (9 - sx m) * (9 - sy m)))
+  else 0
 
 set_option maxRecDepth 20000 in
-theorem P187176.stats : (∑ m : Fin 5 → Fin 4, P187176.st m) = ((284, 3100, 7944, 0, 0), (0, 0, 0, 0, 0), (88, 496, 1440, 3064)) := by
+theorem stats : (∑ m : Fin 5 → Fin 4, st m) = ((284, 3100, 7944, 0, 0), (0, 0, 0, 0, 0), (88, 496, 1440, 3064)) := by
   decide +kernel
 
-open Classical in
-def P187176.a_alias (n : ℕ) : ℕ := ∑ m : Fin 5 → Fin 4, if P187176.valid m then (n - P187176.sx m) * (n - P187176.sy m) else 0
+theorem vals :
+    (∑ m : Fin 5 → Fin 4, if valid m then 1 else 0) = 284 ∧
+    (∑ m : Fin 5 → Fin 4, if valid m then sx m + sy m else 0) = 3100 ∧
+    (∑ m : Fin 5 → Fin 4, if valid m then sx m * sy m else 0) = 7944 ∧
+    (∑ m : Fin 5 → Fin 4, if valid m then (if sx m ≤ 10 ∧ sy m ≤ 10 then 0 else 1) else 0) = 0 ∧
+    a 5 = 0 ∧ a 6 = 88 ∧ a 7 = 496 ∧ a 8 = 1440 ∧ a 9 = 3064 := by
+  have h := stats
+  simp only [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, st, apply_ite Prod.fst, apply_ite Prod.snd,
+    Prod.fst_zero, Prod.snd_zero, ← a_eq] at h
+  obtain ⟨⟨c1, c2, c3, cv, w0⟩, ⟨w1, w2, w3, w4, w5⟩, w6, w7, w8, w9⟩ := h
+  exact ⟨c1, c2, c3, cv, w5, w6, w7, w8, w9⟩
 
-set_option maxRecDepth 20000 in
-theorem P187176.c1 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (1 : ℤ) else 0) = 284 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.c2 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then ((P187176.sx m + P187176.sy m : ℕ) : ℤ) else 0) = 3100 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.c3 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then ((P187176.sx m * P187176.sy m : ℕ) : ℤ) else 0) = 7944 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cv : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (if P187176.sx m ≤ 10 ∧ P187176.sy m ≤ 10 then (0 : ℤ) else 1) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw0 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((0 - P187176.sx m) * (0 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.2.2.2) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw1 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((1 - P187176.sx m) * (1 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw2 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((2 - P187176.sx m) * (2 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw3 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((3 - P187176.sx m) * (3 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw4 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((4 - P187176.sx m) * (4 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw5 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((5 - P187176.sx m) * (5 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.2.2.2) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw6 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((6 - P187176.sx m) * (6 - P187176.sy m) : ℕ) : ℤ) else 0) = 88 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw7 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((7 - P187176.sx m) * (7 - P187176.sy m) : ℕ) : ℤ) else 0) = 496 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw8 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((8 - P187176.sx m) * (8 - P187176.sy m) : ℕ) : ℤ) else 0) = 1440 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-set_option maxRecDepth 20000 in
-theorem P187176.cw9 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((9 - P187176.sx m) * (9 - P187176.sy m) : ℕ) : ℤ) else 0) = 3064 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.2.2.2) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-theorem P187176.w0 : P187176.a_alias 0 = 0 := by
-  have h := P187176.cw0
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (0 - P187176.sx m) * (0 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w1 : P187176.a_alias 1 = 0 := by
-  have h := P187176.cw1
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (1 - P187176.sx m) * (1 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w2 : P187176.a_alias 2 = 0 := by
-  have h := P187176.cw2
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (2 - P187176.sx m) * (2 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w3 : P187176.a_alias 3 = 0 := by
-  have h := P187176.cw3
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (3 - P187176.sx m) * (3 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w4 : P187176.a_alias 4 = 0 := by
-  have h := P187176.cw4
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (4 - P187176.sx m) * (4 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w5 : P187176.a_alias 5 = 0 := by
-  have h := P187176.cw5
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (5 - P187176.sx m) * (5 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w6 : P187176.a_alias 6 = 88 := by
-  have h := P187176.cw6
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (6 - P187176.sx m) * (6 - P187176.sy m) else 0 : ℕ) : ℤ) = 88 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w7 : P187176.a_alias 7 = 496 := by
-  have h := P187176.cw7
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (7 - P187176.sx m) * (7 - P187176.sy m) else 0 : ℕ) : ℤ) = 496 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w8 : P187176.a_alias 8 = 1440 := by
-  have h := P187176.cw8
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (8 - P187176.sx m) * (8 - P187176.sy m) else 0 : ℕ) : ℤ) = 1440 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w9 : P187176.a_alias 9 = 3064 := by
-  have h := P187176.cw9
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (9 - P187176.sx m) * (9 - P187176.sy m) else 0 : ℕ) : ℤ) = 3064 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-open P187176 in
-theorem P187176.hpoly (n : ℕ) (hn : 10 ≤ n) : (a n : ℤ) = 284 * n ^ 2 - 3100 * n + 7944 := by
+theorem hpoly (n : ℕ) (hn : 10 ≤ n) : (a n : ℤ) = 284 * n ^ 2 - 3100 * n + 7944 := by
   classical
+  obtain ⟨c1, c2, c3, cv, _, _, _, _, _⟩ := vals
+  have c1 : (∑ m : Fin 5 → Fin 4, if valid m then (1 : ℤ) else 0) = 284 := by
+    exact_mod_cast c1
+  have c2 : (∑ m : Fin 5 → Fin 4, if valid m then ((sx m + sy m : ℕ) : ℤ) else 0) = 3100 := by
+    exact_mod_cast c2
+  have c3 : (∑ m : Fin 5 → Fin 4, if valid m then ((sx m * sy m : ℕ) : ℤ) else 0) = 7944 := by
+    exact_mod_cast c3
   rw [a_eq, Nat.cast_sum]
   have h : ∀ m : Fin 5 → Fin 4, (((if valid m then (n - sx m) * (n - sy m) else 0 : ℕ)) : ℤ) =
       (if valid m then (1 : ℤ) else 0) * (n : ℤ) ^ 2 - (if valid m then ((sx m + sy m : ℕ) : ℤ) else 0) * n +
@@ -457,63 +244,55 @@ theorem P187176.hpoly (n : ℕ) (hn : 10 ≤ n) : (a n : ℤ) = 284 * n ^ 2 - 31
   simp only [h]
   rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_mul, c1, c2, c3]
 
-def P187176.F (k : ℕ) : ℚ := 284 * ((k : ℚ) + 1) ^ 2 - 3100 * ((k : ℚ) + 1) + 7944
-
-open P187176 in
-theorem P187176.hA (k j : ℕ) (h : j = k + 1) (hk : 10 ≤ k + 1) : (a j : ℚ) = F k := by
+def F (k : ℕ) : ℚ := 284 * ((k : ℚ) + 1) ^ 2 - 3100 * ((k : ℚ) + 1) + 7944
+theorem hA (k j : ℕ) (h : j = k + 1) (hk : 10 ≤ k + 1) : (a j : ℚ) = F k := by
   subst h
   have := hpoly (k + 1) hk
   have hq := congrArg (fun z : ℤ => (z : ℚ)) this
   push_cast at hq
   rw [hq, F]
 
+end P187176
+
 open P187176 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a187176.main := by
-  have v0 : (a 0 : ℚ) = 0 := by rw [show a 0 = 0 by rw [a_eq]; exact P187176.w0]; norm_num
-  have v1 : (a 1 : ℚ) = 0 := by rw [show a 1 = 0 by rw [a_eq]; exact P187176.w1]; norm_num
-  have v2 : (a 2 : ℚ) = 0 := by rw [show a 2 = 0 by rw [a_eq]; exact P187176.w2]; norm_num
-  have v3 : (a 3 : ℚ) = 0 := by rw [show a 3 = 0 by rw [a_eq]; exact P187176.w3]; norm_num
-  have v4 : (a 4 : ℚ) = 0 := by rw [show a 4 = 0 by rw [a_eq]; exact P187176.w4]; norm_num
-  have v5 : (a 5 : ℚ) = 0 := by rw [show a 5 = 0 by rw [a_eq]; exact P187176.w5]; norm_num
-  have v6 : (a 6 : ℚ) = 88 := by rw [show a 6 = 88 by rw [a_eq]; exact P187176.w6]; norm_num
-  have v7 : (a 7 : ℚ) = 496 := by rw [show a 7 = 496 by rw [a_eq]; exact P187176.w7]; norm_num
-  have v8 : (a 8 : ℚ) = 1440 := by rw [show a 8 = 1440 by rw [a_eq]; exact P187176.w8]; norm_num
-  have v9 : (a 9 : ℚ) = 3064 := by rw [show a 9 = 3064 by rw [a_eq]; exact P187176.w9]; norm_num
+  classical
+  obtain ⟨c1, c2, c3, cv, w5, w6, w7, w8, w9⟩ := vals
+  have hle5 : ∀ k ≤ 5, a k = 0 := by
+    intro k hk
+    have h0 : ∀ m : Fin 5 → Fin 4, (if valid m then (5 - sx m) * (5 - sy m) else 0 : ℕ) = 0 :=
+      fun m => Finset.sum_eq_zero_iff.mp ((a_eq 5).symm.trans w5) m (Finset.mem_univ _)
+    rw [a_eq, Finset.sum_eq_zero_iff]
+    intro m _
+    by_cases hv : valid m
+    · have h1 := h0 m
+      simp only [hv, if_true] at h1 ⊢
+      rcases mul_eq_zero.mp h1 with h | h
+      · have : k - sx m = 0 := by omega
+        rw [this]; simp
+      · have : k - sy m = 0 := by omega
+        rw [this]; simp
+    · exact if_neg hv
   have v10 : (a 10 : ℚ) = 5344 := by rw [hA 9 10 rfl (by norm_num)]; norm_num [F]
   have v11 : (a 11 : ℚ) = 8208 := by rw [hA 10 11 rfl (by norm_num)]; norm_num [F]
   have v12 : (a 12 : ℚ) = 11640 := by rw [hA 11 12 rfl (by norm_num)]; norm_num [F]
   refine ⟨fun n hn => hpoly n (by omega), ?_⟩
-  · have hL : ((PowerSeries.mk (fun n => (a n : ℚ))) * (1 - X) ^ 3 : PowerSeries ℚ) =
-        (PowerSeries.mk (fun n => (a n : ℚ))) - C (3 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 1) + C (3 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 2) - ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 3) := by
-      (try simp only [map_ofNat]) <;> ring
-    have hR : (8 * X ^ 6 * (11 + 29 * X + 27 * X ^ 2 + 18 * X ^ 3 - 3 * X ^ 4 - 9 * X ^ 5 - 2 * X ^ 6) : PowerSeries ℚ) = C (88 : ℚ) * X ^ 6 + C (232 : ℚ) * X ^ 7 + C (216 : ℚ) * X ^ 8 + C (144 : ℚ) * X ^ 9 - C (24 : ℚ) * X ^ 10 - C (72 : ℚ) * X ^ 11 - C (16 : ℚ) * X ^ 12 := by
-      (try simp only [map_ofNat, pow_one]) <;> ring
-    rw [hL, hR]
-    ext n
-    simp only [map_sub, map_add, map_neg, coeff_mul_X_pow', coeff_C_mul, coeff_mk,
-      coeff_C_mul_X_pow, coeff_X_pow, coeff_one, coeff_C]
-    rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-    · simp only [show n + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = n + 13 by omega]
-      have e : ∀ k : ℕ, k ≤ 12 → (n + 13 = k) = False := fun k hk => by
-        simp only [eq_iff_iff, iff_false]; omega
-      have e3 : ∀ k : ℕ, k ≤ 13 → (k ≤ n + 13) = True := fun k hk => by
-        simp only [eq_iff_iff, iff_true]; omega
-      simp only [e 0 (by omega), e 1 (by omega), e 2 (by omega), e 3 (by omega), e 4 (by omega), e 5 (by omega), e 6 (by omega), e 7 (by omega), e 8 (by omega), e 9 (by omega), e 10 (by omega), e 11 (by omega), e 12 (by omega), e3 1 (by omega), e3 2 (by omega), e3 3 (by omega), if_true, if_false]
-      rw [hA (n + 12) (n + 13) (by omega) (by omega), hA (n + 11) (n + 13 - 1) (by omega) (by omega), hA (n + 10) (n + 13 - 2) (by omega) (by omega), hA (n + 9) (n + 13 - 3) (by omega) (by omega)]
-      simp only [F]
-      push_cast
-      ring
-
+  have hL : ((PowerSeries.mk (fun n => (a n : ℚ))) * (1 - X) ^ 3 : PowerSeries ℚ) =
+      (PowerSeries.mk (fun n => (a n : ℚ))) - C (3 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 1) + C (3 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 2) - ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 3) := by
+    simp only [map_ofNat]; ring
+  have hR : (8 * X ^ 6 * (11 + 29 * X + 27 * X ^ 2 + 18 * X ^ 3 - 3 * X ^ 4 - 9 * X ^ 5 - 2 * X ^ 6) : PowerSeries ℚ) = C (88 : ℚ) * X ^ 6 + C (232 : ℚ) * X ^ 7 + C (216 : ℚ) * X ^ 8 + C (144 : ℚ) * X ^ 9 - C (24 : ℚ) * X ^ 10 - C (72 : ℚ) * X ^ 11 - C (16 : ℚ) * X ^ 12 := by
+    simp only [map_ofNat]; ring
+  rw [hL, hR]
+  ext n
+  simp only [map_sub, map_add, coeff_mul_X_pow', coeff_C_mul, coeff_mk, coeff_C]
+  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
+  rotate_right
+  · simp only [show n + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = n + 13 by omega]
+    have e3 : ∀ k : ℕ, k ≤ 13 → (k ≤ n + 13) = True := fun k hk => by
+      simp only [eq_iff_iff, iff_true]; omega
+    simp only [e3 1 (by omega), e3 2 (by omega), e3 3 (by omega), if_true]
+    rw [hA (n + 12) (n + 13) (by omega) (by omega), hA (n + 11) (n + 13 - 1) (by omega) (by omega), hA (n + 10) (n + 13 - 2) (by omega) (by omega), hA (n + 9) (n + 13 - 3) (by omega) (by omega)]
+    simp only [F]
+    push_cast
+    ring
+  all_goals norm_num [hle5 0 (by omega), hle5 1 (by omega), hle5 2 (by omega), hle5 3 (by omega), hle5 4 (by omega), w5, w6, w7, w8, w9, v10, v11, v12]
